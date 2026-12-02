@@ -1,0 +1,22 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Secrets (we'll need this later for API keys)
+.env
+
+# Spark junk
+spark-warehouse/
+metastore_db/
+derby.log
+
+# Big data files (we regenerate these with code)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Editor
+.vscode/
+.idea/
