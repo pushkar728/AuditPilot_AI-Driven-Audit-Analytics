@@ -6,6 +6,7 @@ import pandas as pd
 
 SEED = 7
 FRAUD_RATE = 0.005  # 0.5% of rows per pattern
+APPROVAL_LIMIT = 50_000  # payments above this need a manager's approval
 
 
 def pick_rows(df, rng, n):
@@ -33,6 +34,49 @@ def inject_weekend_postings(df, rng, n):
     df.loc[idx, "is_fraud"] = 1
     df.loc[idx, "fraud_type"] = "weekend_posting"
 
+def make_variant(name, choice):
+    """Create a near-copy of a vendor name."""
+    if choice == 0:
+        return name.upper()
+    if choice == 1:
+        return name + " Pvt Ltd"
+    return name + " & Co"
+
+
+def inject_duplicate_vendors(df, rng, n):
+    idx = pick_rows(df, rng, n)
+
+    # One fake variant per real vendor, so the "duplicate vendor" is consistent
+    originals = df.loc[idx, ["vendor_id", "vendor_name"]].drop_duplicates("vendor_id")
+    choices = rng.integers(0, 3, size=len(originals))
+    variant_names = {
+        vid: make_variant(name, c)
+        for vid, name, c in zip(originals["vendor_id"], originals["vendor_name"], choices)
+    }
+
+    df.loc[idx, "vendor_name"] = df.loc[idx, "vendor_id"].map(variant_names)
+    df.loc[idx, "vendor_id"] = "D" + df.loc[idx, "vendor_id"].str[1:]
+    df.loc[idx, "is_fraud"] = 1
+    df.loc[idx, "fraud_type"] = "duplicate_vendor"
+
+
+def inject_split_invoices(df, rng, n):
+    n_groups = n // 3
+    groups = pick_rows(df, rng, n_groups * 3).reshape(n_groups, 3)
+
+    shared = ["vendor_id", "vendor_name", "account_code",
+              "account_name", "posted_by", "posting_date"]
+    first = groups[:, 0]
+    for k in (1, 2):
+        df.loc[groups[:, k], shared] = df.loc[first, shared].values
+
+    all_idx = groups.ravel()
+    # Each piece lands just below the limit (90%-99% of it)
+    pieces = rng.uniform(0.90, 0.99, size=len(all_idx)) * APPROVAL_LIMIT
+    df.loc[all_idx, "amount"] = np.round(pieces, 2)
+    df.loc[all_idx, "is_fraud"] = 1
+    df.loc[all_idx, "fraud_type"] = "split_invoice"
+
 
 def main():
     parser = argparse.ArgumentParser()
@@ -48,6 +92,8 @@ def main():
     n = int(len(df) * FRAUD_RATE)
     inject_round_amounts(df, rng, n)
     inject_weekend_postings(df, rng, n)
+    inject_duplicate_vendors(df, rng, n)
+    inject_split_invoices(df, rng, n)
 
     df.to_csv(args.output, index=False)
     print(f"Saved {len(df):,} rows to {args.output}")
