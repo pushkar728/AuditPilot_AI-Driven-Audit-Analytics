@@ -77,6 +77,18 @@ def inject_split_invoices(df, rng, n):
     df.loc[all_idx, "is_fraud"] = 1
     df.loc[all_idx, "fraud_type"] = "split_invoice"
 
+def inject_benford_violations(df, rng, n):
+    idx = pick_rows(df, rng, n)
+
+    first_digit = rng.integers(4, 10, size=n)      # leading digit 4 to 9, evenly spread
+    fraction = rng.uniform(0, 1, size=n)           # makes the rest of the number random
+    magnitude = rng.integers(2, 5, size=n)         # 10^2 to 10^4, so amounts from ~400 to ~99,999
+
+    amounts = (first_digit + fraction) * (10.0 ** magnitude)
+    df.loc[idx, "amount"] = np.round(amounts, 2)
+    df.loc[idx, "is_fraud"] = 1
+    df.loc[idx, "fraud_type"] = "benford_violation"
+
 
 def main():
     parser = argparse.ArgumentParser()
@@ -94,6 +106,7 @@ def main():
     inject_weekend_postings(df, rng, n)
     inject_duplicate_vendors(df, rng, n)
     inject_split_invoices(df, rng, n)
+    inject_benford_violations(df, rng, n)
 
     df.to_csv(args.output, index=False)
     print(f"Saved {len(df):,} rows to {args.output}")
