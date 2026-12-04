@@ -1,0 +1,32 @@
+{
+  "checks": {
+    "total_rows": 1000000,
+    "null_values_total": 0,
+    "duplicate_txn_ids": 0,
+    "non_positive_amounts": 0,
+    "dates_out_of_range": 0,
+    "duplicate_payments": 0
+  },
+  "status": {
+    "null_values_total": "PASS",
+    "duplicate_txn_ids": "PASS",
+    "non_positive_amounts": "PASS",
+    "dates_out_of_range": "PASS",
+    "duplicate_payments": "PASS"
+  },
+  "nulls_by_column": {
+    "txn_id": 0,
+    "posting_date": 0,
+    "vendor_id": 0,
+    "vendor_name": 0,
+    "invoice_no": 0,
+    "account_code": 0,
+    "account_name": 0,
+    "amount": 0,
+    "posted_by": 0,
+    "is_fraud": 0,
+    "fraud_type": 0,
+    "is_weekend": 0,
+    "posting_month": 0
+  }
+}
