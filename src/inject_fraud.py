@@ -76,13 +76,27 @@ def inject_split_invoices(df, rng, n):
     df.loc[all_idx, "amount"] = np.round(pieces, 2)
     df.loc[all_idx, "is_fraud"] = 1
     df.loc[all_idx, "fraud_type"] = "split_invoice"
+    
 
 def inject_benford_violations(df, rng, n):
-    idx = pick_rows(df, rng, n)
+    # Real fraud is concentrated: pick a few vendors and fabricate amounts there
+    clean = df[df["is_fraud"] == 0]
+    counts = clean.groupby("vendor_id").size()
+    mid_sized = counts[(counts >= 300) & (counts <= 1500)]
 
-    first_digit = rng.integers(4, 10, size=n)      # leading digit 4 to 9, evenly spread
-    fraction = rng.uniform(0, 1, size=n)           # makes the rest of the number random
-    magnitude = rng.integers(2, 5, size=n)         # 10^2 to 10^4, so amounts from ~400 to ~99,999
+    chosen, total = [], 0
+    for vendor_id in rng.permutation(mid_sized.index.values):
+        chosen.append(vendor_id)
+        total += mid_sized[vendor_id]
+        if total >= n:
+            break
+
+    pool = clean.index[clean["vendor_id"].isin(chosen)]
+    idx = rng.choice(pool, size=n, replace=False)
+
+    first_digit = rng.integers(4, 10, size=n)
+    fraction = rng.uniform(0, 1, size=n)
+    magnitude = rng.integers(2, 5, size=n)
 
     amounts = (first_digit + fraction) * (10.0 ** magnitude)
     df.loc[idx, "amount"] = np.round(amounts, 2)
