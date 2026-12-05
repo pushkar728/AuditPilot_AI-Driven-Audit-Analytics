@@ -7,7 +7,7 @@ os.environ["PYSPARK_DRIVER_PYTHON"] = sys.executable
 os.environ["HADOOP_HOME"] = "C:\\hadoop"
 os.environ["PATH"] = "C:\\hadoop\\bin;" + os.environ["PATH"]
 
-from pyspark.sql import SparkSession, functions as F
+from pyspark.sql import SparkSession, Window, functions as F
 
 PARQUET_PATH = "data/processed/ledger_flagged.parquet"
 IDS_OUT_PATH = "data/processed/dup_vendor_ids.parquet"
@@ -51,7 +51,25 @@ def main():
         .cache()
     )
 
-    flagged_ids = clusters.select(F.explode("vendor_ids").alias("vendor_id")).distinct()
+    # Count each vendor's transactions
+    vendor_rows = df.groupBy("vendor_id").count().withColumnRenamed("count", "n_rows")
+
+    # Every vendor that sits inside a cluster, with its size
+    members = (
+        clusters.select("name_key", F.explode("vendor_ids").alias("vendor_id"))
+        .join(vendor_rows, "vendor_id")
+    )
+
+    # Inside each cluster, rank vendors from biggest to smallest
+    ranked = members.withColumn(
+        "size_rank",
+        F.row_number().over(
+            Window.partitionBy("name_key").orderBy(F.col("n_rows").desc(), "vendor_id")
+        ),
+    )
+
+    # Rank 1 is the "original". Everyone else is a suspect.
+    flagged_ids = ranked.filter("size_rank >= 2").select("vendor_id").distinct()
     flagged_ids.write.mode("overwrite").parquet(IDS_OUT_PATH)
 
     print("\n=== SAMPLE CLUSTERS ===")
@@ -87,7 +105,7 @@ def main():
           f" ({caught_vendors / n_true:.1%})")
     print(f"Duplicate-vendor payment rows caught: {caught_rows:,} of {n_dup_rows:,}"
           f" ({caught_rows / n_dup_rows:.1%})")
-    print(f"Rows to review (both twins' payments): {n_flagged_rows:,}")
+    print(f"Rows to review (suspect twins only): {n_flagged_rows:,}")
 
     print("\n=== CLUSTERS THAT WERE NOT PLANTED (false alarms) ===")
     false_clusters.select("name_key", "names").show(10, truncate=False)
