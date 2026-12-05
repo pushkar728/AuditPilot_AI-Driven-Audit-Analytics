@@ -20,3 +20,5 @@ data/processed/*
 # Editor
 .vscode/
 .idea/
+
+data/chroma/
