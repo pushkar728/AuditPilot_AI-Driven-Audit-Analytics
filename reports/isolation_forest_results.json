@@ -1,0 +1,32 @@
+{
+  "benford_violation": {
+    "rows": 5000,
+    "iforest_recall": 0.0096,
+    "rules_recall": 0.0
+  },
+  "duplicate_vendor": {
+    "rows": 5000,
+    "iforest_recall": 0.0028,
+    "rules_recall": 0.0
+  },
+  "round_amount": {
+    "rows": 5000,
+    "iforest_recall": 0.3158,
+    "rules_recall": 1.0
+  },
+  "split_invoice": {
+    "rows": 4998,
+    "iforest_recall": 0.998,
+    "rules_recall": 1.0
+  },
+  "weekend_posting": {
+    "rows": 5000,
+    "iforest_recall": 0.0336,
+    "rules_recall": 1.0
+  },
+  "overall": {
+    "flagged": 30000,
+    "caught": 6797,
+    "total_fraud": 24998
+  }
+}
