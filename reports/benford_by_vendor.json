@@ -1,0 +1,122 @@
+[
+  {
+    "vendor_id": "V0172",
+    "n_rows": 1276,
+    "benford_fraud_rows": 1242,
+    "mad": 0.13135293433202366
+  },
+  {
+    "vendor_id": "V0489",
+    "n_rows": 512,
+    "benford_fraud_rows": 504,
+    "mad": 0.131186942517325
+  },
+  {
+    "vendor_id": "V0308",
+    "n_rows": 808,
+    "benford_fraud_rows": 788,
+    "mad": 0.1310408341564889
+  },
+  {
+    "vendor_id": "V0243",
+    "n_rows": 995,
+    "benford_fraud_rows": 960,
+    "mad": 0.1306643643487041
+  },
+  {
+    "vendor_id": "V0254",
+    "n_rows": 904,
+    "benford_fraud_rows": 883,
+    "mad": 0.1305954356343358
+  },
+  {
+    "vendor_id": "V0382",
+    "n_rows": 644,
+    "benford_fraud_rows": 623,
+    "mad": 0.13034045355942295
+  },
+  {
+    "vendor_id": "D0001",
+    "n_rows": 349,
+    "benford_fraud_rows": 0,
+    "mad": 0.017810358043677137
+  },
+  {
+    "vendor_id": "V0357",
+    "n_rows": 725,
+    "benford_fraud_rows": 0,
+    "mad": 0.017652746379027955
+  },
+  {
+    "vendor_id": "V0417",
+    "n_rows": 606,
+    "benford_fraud_rows": 0,
+    "mad": 0.01608526572786379
+  },
+  {
+    "vendor_id": "V0267",
+    "n_rows": 839,
+    "benford_fraud_rows": 0,
+    "mad": 0.015881940243905775
+  },
+  {
+    "vendor_id": "V0464",
+    "n_rows": 508,
+    "benford_fraud_rows": 0,
+    "mad": 0.015816395416381173
+  },
+  {
+    "vendor_id": "V0420",
+    "n_rows": 594,
+    "benford_fraud_rows": 0,
+    "mad": 0.01578308364219797
+  },
+  {
+    "vendor_id": "V0277",
+    "n_rows": 800,
+    "benford_fraud_rows": 0,
+    "mad": 0.01561805949504864
+  },
+  {
+    "vendor_id": "V0473",
+    "n_rows": 529,
+    "benford_fraud_rows": 0,
+    "mad": 0.015130312105815157
+  },
+  {
+    "vendor_id": "V0292",
+    "n_rows": 854,
+    "benford_fraud_rows": 0,
+    "mad": 0.014968780009363445
+  },
+  {
+    "vendor_id": "V0328",
+    "n_rows": 754,
+    "benford_fraud_rows": 0,
+    "mad": 0.014616087590534534
+  },
+  {
+    "vendor_id": "V0402",
+    "n_rows": 619,
+    "benford_fraud_rows": 0,
+    "mad": 0.014592982238394971
+  },
+  {
+    "vendor_id": "V0408",
+    "n_rows": 618,
+    "benford_fraud_rows": 0,
+    "mad": 0.01440433279571426
+  },
+  {
+    "vendor_id": "V0426",
+    "n_rows": 591,
+    "benford_fraud_rows": 0,
+    "mad": 0.0143831179556809
+  },
+  {
+    "vendor_id": "V0494",
+    "n_rows": 519,
+    "benford_fraud_rows": 0,
+    "mad": 0.014249198073978984
+  }
+]
