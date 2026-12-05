@@ -1,0 +1,30 @@
+{
+  "flag_weekend": {
+    "target": "weekend_posting",
+    "flagged": 5000,
+    "real_fraud_of_that_type": 5000,
+    "caught": 5000,
+    "precision": 1.0,
+    "recall": 1.0
+  },
+  "flag_round_amount": {
+    "target": "round_amount",
+    "flagged": 5010,
+    "real_fraud_of_that_type": 5000,
+    "caught": 5000,
+    "precision": 0.998,
+    "recall": 1.0
+  },
+  "flag_split_invoice": {
+    "target": "split_invoice",
+    "flagged": 5004,
+    "real_fraud_of_that_type": 4998,
+    "caught": 4998,
+    "precision": 0.9988,
+    "recall": 1.0
+  },
+  "overall": {
+    "fraud_rows": 24998,
+    "caught_by_any_rule": 14998
+  }
+}
