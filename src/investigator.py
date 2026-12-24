@@ -8,6 +8,7 @@ import pandas as pd
 FLAGGED_PATH = "data/processed/ledger_flagged.parquet"
 SCORED_PATH = "data/processed/ledger_scored.parquet"
 BENFORD_MIN_ROWS = 300
+APPROVAL_LIMIT = 50_000
 
 TESTS = {
     "flag_weekend": "Posted on a weekend",
@@ -83,6 +84,16 @@ class Investigator:
         n_txn = int(stats["n_txn"])
         median = float(stats["median_amount"])
 
+        split_analysis = None
+        if row["flag_split_invoice"] == 1 and len(same_day) > 0:
+            group_total = float(row["amount"]) + float(same_day["amount"].sum())
+            split_analysis = {
+                "approval_limit": APPROVAL_LIMIT,
+                "payments_in_group": len(same_day) + 1,
+                "group_total": round(group_total, 2),
+                "group_total_vs_limit": round(group_total / APPROVAL_LIMIT, 2),
+            }
+
         return {
             "transaction": {
                 "txn_id": int(txn_id),
@@ -96,6 +107,7 @@ class Investigator:
                 "posted_by": row["posted_by"],
             },
             "risk_score": int(row["risk_score"]),
+            "split_analysis": split_analysis,
             "tests_triggered": [text for flag, text in TESTS.items() if row[flag] == 1],
             "vendor_profile": {
                 "transactions": n_txn,
