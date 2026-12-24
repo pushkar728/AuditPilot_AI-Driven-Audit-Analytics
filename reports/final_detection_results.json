@@ -18,10 +18,10 @@
     "recall": 0.1999
   },
   "flag_dup_vendor": {
-    "flagged": 14789,
-    "caught": 5143,
-    "precision": 0.3478,
-    "recall": 0.2057
+    "flagged": 5000,
+    "caught": 5000,
+    "precision": 1.0,
+    "recall": 0.2
   },
   "flag_benford_vendor": {
     "flagged": 5139,
@@ -36,15 +36,15 @@
     "recall": 0.2719
   },
   "five_tests": {
-    "flagged": 34723,
+    "flagged": 25077,
     "caught": 24998,
-    "precision": 0.7199,
+    "precision": 0.9968,
     "recall": 1.0
   },
   "five_tests_plus_ml": {
-    "flagged": 57896,
+    "flagged": 48273,
     "caught": 24998,
-    "precision": 0.4318,
+    "precision": 0.5178,
     "recall": 1.0
   }
 }

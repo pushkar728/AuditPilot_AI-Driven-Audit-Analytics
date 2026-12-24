@@ -14,6 +14,7 @@ IDS_OUT_PATH = "data/processed/dup_vendor_ids.parquet"
 REPORT_PATH = "reports/duplicate_vendor_results.json"
 
 LEGAL_WORDS = r"\b(pvt|ltd|plc|llp|llc|inc|co|group|and)\b"
+SMALL_SHARE = 0.05  # a suspect has under 5% of the biggest vendor's transactions in its cluster
 
 
 def normalize(name_col):
@@ -60,16 +61,17 @@ def main():
         .join(vendor_rows, "vendor_id")
     )
 
-    # Inside each cluster, rank vendors from biggest to smallest
-    ranked = members.withColumn(
-        "size_rank",
-        F.row_number().over(
-            Window.partitionBy("name_key").orderBy(F.col("n_rows").desc(), "vendor_id")
-        ),
+    # Size of the biggest vendor in each cluster
+    with_max = members.withColumn(
+        "cluster_max", F.max("n_rows").over(Window.partitionBy("name_key"))
     )
 
-    # Rank 1 is the "original". Everyone else is a suspect.
-    flagged_ids = ranked.filter("size_rank >= 2").select("vendor_id").distinct()
+    # Suspect = far smaller than the biggest vendor in its cluster
+    flagged_ids = (
+        with_max.filter(F.col("n_rows") < SMALL_SHARE * F.col("cluster_max"))
+        .select("vendor_id")
+        .distinct()
+    )
     flagged_ids.write.mode("overwrite").parquet(IDS_OUT_PATH)
 
     print("\n=== SAMPLE CLUSTERS ===")
