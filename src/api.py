@@ -1,9 +1,11 @@
 import os
+import threading
+from datetime import datetime, timezone
 from typing import List, Optional
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import create_engine, text
 
 load_dotenv()
@@ -117,3 +119,133 @@ def get_transaction(txn_id: int):
     if row is None:
         raise HTTPException(status_code=404, detail=f"Transaction {txn_id} is not in the flagged list")
     return to_transaction(row)
+
+# ---------- Agents: evidence, working papers, chat query ----------
+
+_services = {}
+_lock = threading.Lock()
+
+
+def get_services():
+    """Load the heavy pieces (ledger, embedding model, LLM client) once, on first use."""
+    with _lock:
+        if not _services:
+            try:
+                from src.investigator import Investigator
+                from src.policy_retriever import PolicyRetriever
+                from src.writer import WorkpaperWriter
+
+                inv = Investigator()
+                _services.update(
+                    inv=inv,
+                    retriever=PolicyRetriever(),
+                    writer=WorkpaperWriter(),
+                    ledger=inv.df.reset_index(),
+                )
+            except SystemExit as err:  # missing API key or model in .env
+                raise HTTPException(status_code=503, detail=str(err))
+    return _services
+
+
+class WorkPaper(BaseModel):
+    txn_id: int
+    body: str
+    created_at: str
+    warnings: List[str] = []
+
+
+class QueryRequest(BaseModel):
+    question: str = Field(min_length=3, max_length=300)
+
+
+def stored_workpaper(txn_id: int):
+    with engine.connect() as conn:
+        return conn.execute(
+            text("SELECT txn_id, body, created_at FROM working_papers WHERE txn_id = :t"),
+            {"t": txn_id},
+        ).first()
+
+
+@app.get("/api/transactions/{txn_id}/evidence")
+def get_evidence(txn_id: int):
+    s = get_services()
+    try:
+        evidence = s["inv"].investigate(txn_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"Transaction {txn_id} not found")
+    return {"evidence": evidence, "policies": s["retriever"].retrieve(evidence)}
+
+
+@app.get("/api/transactions/{txn_id}/workpaper", response_model=WorkPaper)
+def read_workpaper(txn_id: int):
+    row = stored_workpaper(txn_id)
+    if row is None:
+        raise HTTPException(
+            status_code=404, detail="No working paper yet. POST to this address to generate one."
+        )
+    return WorkPaper(txn_id=row[0], body=row[1], created_at=row[2])
+
+
+@app.post("/api/transactions/{txn_id}/workpaper", response_model=WorkPaper)
+def create_workpaper(txn_id: int, refresh: bool = False):
+    if not refresh:
+        row = stored_workpaper(txn_id)
+        if row is not None:
+            return WorkPaper(txn_id=row[0], body=row[1], created_at=row[2])
+
+    s = get_services()
+    try:
+        evidence = s["inv"].investigate(txn_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail=f"Transaction {txn_id} not found")
+    policies = s["retriever"].retrieve(evidence)
+
+    try:
+        body, invented = s["writer"].write(evidence, policies)
+    except Exception as err:
+        raise HTTPException(status_code=502, detail=f"The language model call failed: {err}")
+
+    created_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with engine.begin() as conn:
+        conn.execute(text("DELETE FROM working_papers WHERE txn_id = :t"), {"t": txn_id})
+        conn.execute(
+            text("INSERT INTO working_papers (txn_id, body, created_at) VALUES (:t, :b, :c)"),
+            {"t": txn_id, "b": body, "c": created_at},
+        )
+    warnings = [f"The model cited policies that were not retrieved: {invented}"] if invented else []
+    return WorkPaper(txn_id=txn_id, body=body, created_at=created_at, warnings=warnings)
+
+
+@app.post("/api/query")
+def run_query(request: QueryRequest):
+    from src.nl_query import FLAGS, clean_filter, parse_filter, run_filter
+    from src.writer import get_client_and_model
+
+    s = get_services()
+    try:
+        client, model = get_client_and_model()
+    except SystemExit as err:
+        raise HTTPException(status_code=503, detail=str(err))
+    if not model or model.startswith("choose"):
+        raise HTTPException(status_code=503, detail="GROQ_MODEL is missing in .env")
+
+    try:
+        raw = parse_filter(client, model, request.question)
+    except Exception as err:
+        raise HTTPException(status_code=422, detail=f"Could not understand the question: {err}")
+
+    interpreted = clean_filter(raw)
+    result, total = run_filter(s["ledger"], interpreted)
+    items = [
+        {
+            "txn_id": int(r["txn_id"]),
+            "posting_date": r["posting_date"].strftime("%Y-%m-%d"),
+            "vendor_name": r["vendor_name"],
+            "account_name": r["account_name"],
+            "amount": float(r["amount"]),
+            "risk_score": int(r["risk_score"]),
+            "tests": [name for flag, name in FLAGS.items() if r[flag] == 1],
+        }
+        for _, r in result.iterrows()
+    ]
+    return {"interpreted_as": interpreted, "total": total, "items": items}
