@@ -22,3 +22,5 @@ data/processed/*
 .idea/
 
 data/chroma/
+
+data/*.db
